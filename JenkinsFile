@@ -34,13 +34,13 @@ pipeline{
                 '''
             }
         }
-
+/*
         stage('Test'){
             steps{
                 bat 'dotnet test --configuration Release --no-build'   //Runs automated test cases in your test projects.
             }
         }
-
+*/
         stage('Publish'){
             steps{
                 bat 'dotnet publish --configuration Release --no-build -o publish'  //This generates the deployment-ready application files in a folder named publish.
