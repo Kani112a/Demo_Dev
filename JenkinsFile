@@ -45,7 +45,7 @@ pipeline{
             steps{
                 //bat 'dotnet publish --configuration Release --no-build -o publish'  //This generates the deployment-ready application files in a folder named publish.
                 bat '''
-                    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo\\demo.csproj /p:Configuration=Release /p:DeployOnBuild=true /p:WebPublishMethod=FileSystem /p:publishUrl="C:\\Jenkins\\agent\\workspace\\demo-project\\published"
+                    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo\\demo.csproj /p:Configuration=Release /p:DeployOnBuild=true /p:WebPublishMethod=FileSystem /p:DeployDefaultTarget=WebPublish /p:publishUrl="C:\\Jenkins\\agent\\workspace\\demo-project\\published" /p:BuildProjectReferences=true
                 '''
             }
         }
