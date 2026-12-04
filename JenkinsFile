@@ -49,5 +49,28 @@ pipeline{
                 '''
             }
         }
+
+        stage('Deploy to IIS') {
+            steps {
+                bat '''
+                    echo Deploying application to IIS...
+
+                    if not exist "C:\\inetpub\\wwwroot\\StudentApp" (
+                        mkdir "C:\\inetpub\\wwwroot\\StudentApp"
+                    )
+
+                    if not exist "%WORKSPACE%\\published\\Web.config" (
+                        echo ERROR: Published Web.config not found!
+                        exit /b 1
+                    )
+
+                    robocopy "%WORKSPACE%\\published" "C:\\inetpub\\wwwroot\\StudentApp" /E /R:2 /W:5
+
+                    if %ERRORLEVEL% GEQ 8 exit /b %ERRORLEVEL%
+
+                    echo IIS deployment completed successfully!
+                '''
+            }
+        }
     }
 }
