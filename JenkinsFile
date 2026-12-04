@@ -1,0 +1,17 @@
+pipeline{
+    agent{
+        label 'demo-agent'
+    }
+    stages{
+        stage('verify agent'){
+            steps{
+                bat '''
+                    echo Jenkins Windows Agent is working!
+                    java --version
+                    dotnet --version
+                    whoami
+                '''
+            }
+        }
+    }
+}
