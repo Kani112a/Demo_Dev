@@ -170,7 +170,7 @@
 
             <asp:Button ID="btnLogin"
                 runat="server"
-                Text="Signup"
+                Text="Login"
                 CssClass="login-btn"
                 OnClick="btnLogin_Click" />
 
