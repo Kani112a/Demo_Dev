@@ -87,13 +87,14 @@ pipeline{
                     )
 
                     robocopy "%WORKSPACE%\\published" "C:\\inetpub\\wwwroot\\StudentApp" /E /COPY:DAT /R:2 /W:5
-
-                    if errorlevel 8 (
-                        echo ERROR: Robocopy deployment failed!
-                        exit /b 1
+                    set "ROBOCOPY_EXIT=%ERRORLEVEL%"
+                    if %ROBOCOPY_EXIT% GEQ 8 (
+                        echo ERROR: Robocopy deployment failed! Exit code: %ROBOCOPY_EXIT%
+                        exit /b %ROBOCOPY_EXIT%
                     )
 
                     echo IIS deployment completed successfully!
+                    exit /b 0
                 '''
             }
         }
