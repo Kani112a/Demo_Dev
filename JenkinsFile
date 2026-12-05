@@ -71,10 +71,10 @@ pipeline{
                     echo Checking Jenkins deployment permissions...
                     whoami
                     whoami /groups
-                    icacls "C:\inetpub\wwwroot\StudentApp\Web.config"
-                    icacls "C:\inetpub\wwwroot\StudentApp\bin\demo.dll"
-                    icacls "C:\inetpub\wwwroot\StudentApp\bin\demo.pdb"
-                    
+                    icacls "C:\\inetpub\\wwwroot\\StudentApp\\Web.config"
+                    icacls "C:\\inetpub\\wwwroot\\StudentApp\\bin\\demo.dll"
+                    icacls "C:\\inetpub\\wwwroot\\StudentApp\\bin\\demo.pdb"
+
                     echo Deploying application to IIS...
 
                     if not exist "C:\\inetpub\\wwwroot\\StudentApp" (
