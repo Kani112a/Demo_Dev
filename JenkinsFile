@@ -64,6 +64,7 @@ pipeline{
             }
         }
 
+        
         stage('Deploy to IIS') {
             steps {
                 bat '''
@@ -78,14 +79,18 @@ pipeline{
                         exit /b 1
                     )
 
-                    robocopy "%WORKSPACE%\\published" "C:\\inetpub\\wwwroot\\StudentApp" /E /R:2 /W:5
+                    robocopy "%WORKSPACE%\\published" "C:\\inetpub\\wwwroot\\StudentApp" /E /COPY:DAT /R:2 /W:5
 
-                    if %ERRORLEVEL% GEQ 8 exit /b %ERRORLEVEL%
+                    if errorlevel 8 (
+                        echo ERROR: Robocopy deployment failed!
+                        exit /b 1
+                    )
 
                     echo IIS deployment completed successfully!
                 '''
             }
         }
+
 
 
         stage('Verify Deployment') {
