@@ -108,11 +108,9 @@ pipeline{
 
                     robocopy "%IIS_PATH%" "%BACKUP_PATH%" /E /COPY:DAT /R:2 /W:5
 
-                    set "ROBOCOPY_EXIT=%ERRORLEVEL%"
-
-                    if %ROBOCOPY_EXIT% GEQ 8 (
-                        echo ERROR: Backup failed. Exit code: %ROBOCOPY_EXIT%
-                        exit /b %ROBOCOPY_EXIT%
+                    if errorlevel 8 (
+                        echo ERROR: Robocopy deployment failed!
+                        exit /b 1
                     )
 
                     if not exist "%BACKUP_PATH%\\Web.config" (
@@ -126,7 +124,24 @@ pipeline{
             }
         }
 
-        
+        stage('Test IIS Write Permission') {
+            steps {
+                bat '''
+                    echo Testing Jenkins write permission...
+
+                    echo Jenkins permission test > "C:\\inetpub\\wwwroot\\StudentApp\\jenkins-permission-test.txt"
+
+                    if errorlevel 1 (
+                        echo ERROR: Jenkins cannot write to IIS!
+                        exit /b 1
+                    )
+
+                    echo SUCCESS: Jenkins can write to IIS!
+                    del "C:\\inetpub\\wwwroot\\StudentApp\\jenkins-permission-test.txt"
+                '''
+            }
+        }
+
         stage('Deploy to IIS') {
             steps {
                 bat '''
