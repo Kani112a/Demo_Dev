@@ -83,6 +83,49 @@ pipeline{
             }
         }
 
+
+        stage('Backup Current IIS Application') {
+            steps {
+                bat '''
+                    echo Preparing IIS backup...
+
+                    set "IIS_PATH=C:\\inetpub\\wwwroot\\StudentApp"
+                    set "BACKUP_PATH=C:\\Jenkins\\Backups\\StudentApp\\Backup-Before-Build-%BUILD_NUMBER%"
+
+                    if not exist "%IIS_PATH%\\Web.config" (
+                        echo ERROR: Current IIS application not found!
+                        exit /b 1
+                    )
+
+                    if exist "%BACKUP_PATH%" (
+                        echo ERROR: Backup already exists. Refusing to overwrite it.
+                        exit /b 1
+                    )
+
+                    mkdir "%BACKUP_PATH%"
+
+                    echo Backing up current StudentApp files...
+
+                    robocopy "%IIS_PATH%" "%BACKUP_PATH%" /E /COPY:DAT /R:2 /W:5
+
+                    set "ROBOCOPY_EXIT=%ERRORLEVEL%"
+
+                    if %ROBOCOPY_EXIT% GEQ 8 (
+                        echo ERROR: Backup failed. Exit code: %ROBOCOPY_EXIT%
+                        exit /b %ROBOCOPY_EXIT%
+                    )
+
+                    if not exist "%BACKUP_PATH%\\Web.config" (
+                        echo ERROR: Backup verification failed!
+                        exit /b 1
+                    )
+
+                    echo IIS backup completed successfully!
+                    exit /b 0
+                '''
+            }
+        }
+
         
         stage('Deploy to IIS') {
             steps {
