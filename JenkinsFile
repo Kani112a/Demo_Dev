@@ -61,25 +61,39 @@ pipeline{
                 //    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo\\demo.csproj /p:Configuration=Release /p:DeployOnBuild=true /p:WebPublishMethod=FileSystem /p:DeployDefaultTarget=WebPublish /p:publishUrl="C:\\Jenkins\\agent\\workspace\\demo-project\\published" /p:BuildProjectReferences=true
                 //'''
                 bat '''
-                    echo Creating versioned artifact directory...
+                    echo Checking Jenkins deployment permissions...
+                    whoami
 
-                    if not exist "C:\\Jenkins\\Artifacts\\StudentApp\\Build-%BUILD_NUMBER%" (
-                        mkdir "C:\\Jenkins\\Artifacts\\StudentApp\\Build-%BUILD_NUMBER%"
-                    )
+                    set "ARTIFACT_PATH=C:\\Jenkins\\Artifacts\\StudentApp\\Build-%BUILD_NUMBER%"
+                    set "IIS_PATH=C:\\inetpub\\wwwroot\\StudentApp"
 
-                    echo Publishing StudentApp...
+                    echo Checking artifact directory...
 
-                    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo\\demo.csproj /p:Configuration=Release /p:DeployOnBuild=true /p:WebPublishMethod=FileSystem /p:DeployDefaultTarget=WebPublish /p:publishUrl="C:\\Jenkins\\Artifacts\\StudentApp\\Build-%BUILD_NUMBER%" /p:BuildProjectReferences=true
-
-                    if errorlevel 1 exit /b 1
-
-                    if not exist "C:\\Jenkins\\Artifacts\\StudentApp\\Build-%BUILD_NUMBER%\\Web.config" (
-                        echo ERROR: Published Web.config not found!
+                    if not exist "%ARTIFACT_PATH%\\Web.config" (
+                        echo ERROR: Artifact not found!
                         exit /b 1
                     )
 
-                    echo StudentApp artifact created successfully.
-                '''
+                    echo Checking IIS destination...
+
+                    if not exist "%IIS_PATH%" (
+                        mkdir "%IIS_PATH%"
+                    )
+
+                    echo Deploying Build %BUILD_NUMBER% to IIS...
+
+                    robocopy "%ARTIFACT_PATH%" "%IIS_PATH%" /E /COPY:DAT /R:2 /W:5
+
+                    set "ROBOCOPY_EXIT=%ERRORLEVEL%"
+
+                    if %ROBOCOPY_EXIT% GEQ 8 (
+                        echo ERROR: Deployment failed. Exit code: %ROBOCOPY_EXIT%
+                        exit /b %ROBOCOPY_EXIT%
+                    )
+
+                    echo Build %BUILD_NUMBER% deployed successfully!
+                    exit /b 0
+                 '''
             }
         }
 
