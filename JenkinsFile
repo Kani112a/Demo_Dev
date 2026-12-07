@@ -81,7 +81,7 @@ pipeline{
                         mkdir "C:\\inetpub\\wwwroot\\StudentApp"
                     )
 
-                    if not exist "%WORKSPACE%\\published\\web.config" (
+                    if not exist "%WORKSPACE%\\published\\Web.config" (
                         echo ERROR: Published Web.config not found!
                         exit /b 1
                     )
