@@ -141,7 +141,7 @@ pipeline{
         //         '''
         //     }
         // }       
-        
+             
         stage('Deploy, Verify and Rollback') {
             steps {
                 script {
@@ -161,23 +161,23 @@ pipeline{
                                 exit /b 1
                             )
 
-                            echo Taking StudentApp offline temporarily...
+                            echo Taking StudentApp offline...
                             echo Deployment in progress. Please try again shortly. > "%IIS_PATH%\\app_offline.htm"
 
                             robocopy "%ARTIFACT_PATH%" "%IIS_PATH%" /E /COPY:DAT /R:2 /W:5 /XF app_offline.htm
 
                             if errorlevel 8 (
                                 echo ERROR: Deployment file copy failed!
-                                del "%IIS_PATH%\\app_offline.htm"
+                                del "%IIS_PATH%\\app_offline.htm" 2>nul
                                 exit /b 1
                             )
 
                             del "%IIS_PATH%\\app_offline.htm"
 
-                            echo Deployment files copied successfully!
+                            echo Deployment completed.
                         '''
 
-                        // STEP 2: VERIFY NEW VERSION
+                        // STEP 2: VERIFY NEW DEPLOYMENT
                         bat '''
                             echo ========================================
                             echo VERIFYING NEW DEPLOYMENT
@@ -210,7 +210,7 @@ pipeline{
                                 set "IIS_PATH=C:\\inetpub\\wwwroot\\StudentApp"
 
                                 if not exist "%BACKUP_PATH%\\Web.config" (
-                                    echo ERROR: Rollback backup not found!
+                                    echo ERROR: Valid rollback backup not found!
                                     exit /b 1
                                 )
 
@@ -221,13 +221,13 @@ pipeline{
 
                                 if errorlevel 8 (
                                     echo ERROR: Rollback file copy failed!
-                                    del "%IIS_PATH%\\app_offline.htm"
+                                    del "%IIS_PATH%\\app_offline.htm" 2>nul
                                     exit /b 1
                                 )
 
                                 if not exist "%IIS_PATH%\\Web.config" (
                                     echo ERROR: Restored Web.config not found!
-                                    del "%IIS_PATH%\\app_offline.htm"
+                                    del "%IIS_PATH%\\app_offline.htm" 2>nul
                                     exit /b 1
                                 )
 
