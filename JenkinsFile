@@ -140,16 +140,14 @@ pipeline{
         //             del "C:\\inetpub\\wwwroot\\StudentApp\\jenkins-permission-test.txt"
         //         '''
         //     }
-        // }
-
-        
+        // }       
         
         stage('Deploy, Verify and Rollback') {
             steps {
                 script {
                     try {
 
-                        // STEP 1: DEPLOY NEW STUDENT APPLICATION
+                        // STEP 1: DEPLOY NEW VERSION
                         bat '''
                             echo ========================================
                             echo DEPLOYING STUDENT APPLICATION
@@ -158,53 +156,46 @@ pipeline{
                             set "ARTIFACT_PATH=C:\\Jenkins\\Artifacts\\StudentApp\\Build-%BUILD_NUMBER%"
                             set "IIS_PATH=C:\\inetpub\\wwwroot\\StudentApp"
 
-                            echo Checking published artifact...
-
                             if not exist "%ARTIFACT_PATH%\\Web.config" (
-                                echo ERROR: Published Web.config not found!
+                                echo ERROR: Published artifact not found!
                                 exit /b 1
                             )
 
-                            echo Deploying Build %BUILD_NUMBER%...
+                            echo Taking StudentApp offline temporarily...
+                            echo Deployment in progress. Please try again shortly. > "%IIS_PATH%\\app_offline.htm"
 
-                            robocopy "%ARTIFACT_PATH%" "%IIS_PATH%" /E /COPY:DAT /R:2 /W:5
+                            robocopy "%ARTIFACT_PATH%" "%IIS_PATH%" /E /COPY:DAT /R:2 /W:5 /XF app_offline.htm
 
                             if errorlevel 8 (
-                                echo ERROR: IIS deployment failed!
+                                echo ERROR: Deployment file copy failed!
+                                del "%IIS_PATH%\\app_offline.htm"
                                 exit /b 1
                             )
 
-                            echo StudentApp deployment completed successfully!
+                            del "%IIS_PATH%\\app_offline.htm"
+
+                            echo Deployment files copied successfully!
                         '''
 
-                        // STEP 2: VERIFY NEW DEPLOYMENT
+                        // STEP 2: VERIFY NEW VERSION
                         bat '''
                             echo ========================================
                             echo VERIFYING NEW DEPLOYMENT
                             echo ========================================
 
-                            echo Checking IIS service...
-
-                            powershell -NoProfile -ExecutionPolicy Bypass -Command "$service = Get-Service W3SVC; if ($service.Status -ne 'Running') { Write-Host 'ERROR: IIS is not running'; exit 1 }; Write-Host 'IIS service is running'"
-
-                            if errorlevel 1 exit /b 1
-
-                            echo Checking StudentApp URL...
-
                             powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $response = Invoke-WebRequest -Uri 'http://localhost/StudentApp/' -UseBasicParsing -TimeoutSec 30; Write-Host ('HTTP Status Code: ' + $response.StatusCode); if ($response.StatusCode -ne 200) { exit 1 } } catch { Write-Host $_.Exception.Message; exit 1 }"
 
                             if errorlevel 1 exit /b 1
 
-                            echo ========================================
                             echo NEW DEPLOYMENT VERIFIED SUCCESSFULLY
-                            echo ========================================
                         '''
 
                     } catch (deploymentError) {
 
                         echo "========================================"
-                        echo "DEPLOYMENT OR VERIFICATION FAILED!"
+                        echo "DEPLOYMENT OR VERIFICATION FAILED"
                         echo "========================================"
+                        echo "Original error: ${deploymentError}"
                         echo "Starting automatic rollback..."
 
                         // STEP 3: AUTOMATIC ROLLBACK
@@ -215,49 +206,47 @@ pipeline{
                                 echo RESTORING PREVIOUS STUDENT APPLICATION
                                 echo ========================================
 
-                                set "IIS_PATH=C:\\inetpub\\wwwroot\\StudentApp"
                                 set "BACKUP_PATH=C:\\Jenkins\\Backups\\StudentApp\\Backup-Before-Build-%BUILD_NUMBER%"
-
-                                echo Checking rollback backup...
+                                set "IIS_PATH=C:\\inetpub\\wwwroot\\StudentApp"
 
                                 if not exist "%BACKUP_PATH%\\Web.config" (
-                                    echo ERROR: Valid rollback backup not found!
+                                    echo ERROR: Rollback backup not found!
                                     exit /b 1
                                 )
 
-                                echo Rollback backup verified.
+                                echo Taking StudentApp offline...
+                                echo Rollback in progress. Please wait. > "%IIS_PATH%\\app_offline.htm"
 
-                                echo Stopping IIS application pool and restoring files...
+                                robocopy "%BACKUP_PATH%" "%IIS_PATH%" /MIR /COPY:DAT /R:2 /W:5 /XF app_offline.htm
 
-                                powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; Import-Module WebAdministration; $pool='DefaultAppPool'; $backup='C:\\Jenkins\\Backups\\StudentApp\\Backup-Before-Build-%BUILD_NUMBER%'; $target='C:\\inetpub\\wwwroot\\StudentApp'; if (-not (Test-Path (Join-Path $backup 'Web.config'))) { throw 'Rollback backup Web.config is missing' }; try { if ((Get-WebAppPoolState -Name $pool).Value -ne 'Stopped') { Stop-WebAppPool -Name $pool }; $limit=(Get-Date).AddSeconds(30); do { Start-Sleep -Seconds 2; $state=(Get-WebAppPoolState -Name $pool).Value } while ($state -ne 'Stopped' -and (Get-Date) -lt $limit); if ($state -ne 'Stopped') { throw 'Application pool did not stop' }; Write-Host 'Restoring previous application files...'; & robocopy.exe $backup $target /MIR /COPY:DAT /R:2 /W:5; $rc=$LASTEXITCODE; if ($rc -ge 8) { throw ('Robocopy restore failed. Exit code: ' + $rc) }; Write-Host 'Previous application files restored.' } finally { if ((Get-WebAppPoolState -Name $pool).Value -ne 'Started') { Start-WebAppPool -Name $pool }; $limit=(Get-Date).AddSeconds(30); do { Start-Sleep -Seconds 2; $state=(Get-WebAppPoolState -Name $pool).Value } while ($state -ne 'Started' -and (Get-Date) -lt $limit); if ($state -ne 'Started') { throw 'Application pool did not start' }; Write-Host 'Application pool is running.' }"
-
-                                if errorlevel 1 (
-                                    echo ERROR: Automatic rollback failed!
+                                if errorlevel 8 (
+                                    echo ERROR: Rollback file copy failed!
+                                    del "%IIS_PATH%\\app_offline.htm"
                                     exit /b 1
                                 )
 
                                 if not exist "%IIS_PATH%\\Web.config" (
                                     echo ERROR: Restored Web.config not found!
+                                    del "%IIS_PATH%\\app_offline.htm"
                                     exit /b 1
                                 )
 
-                                echo Previous StudentApp files restored successfully!
+                                del "%IIS_PATH%\\app_offline.htm"
+
+                                echo Previous application files restored!
                             '''
 
-                            // STEP 4: VERIFY ROLLED-BACK APPLICATION
+                            // STEP 4: VERIFY ROLLBACK
                             bat '''
                                 echo ========================================
                                 echo VERIFYING RESTORED APPLICATION
                                 echo ========================================
 
-                                powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $service = Get-Service W3SVC; if ($service.Status -ne 'Running') { throw 'IIS service is not running' }; $response = Invoke-WebRequest -Uri 'http://localhost/StudentApp/' -UseBasicParsing -TimeoutSec 30; Write-Host ('Rollback HTTP Status Code: ' + $response.StatusCode); if ($response.StatusCode -ne 200) { exit 1 } } catch { Write-Host $_.Exception.Message; exit 1 }"
+                                powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $response = Invoke-WebRequest -Uri 'http://localhost/StudentApp/' -UseBasicParsing -TimeoutSec 30; Write-Host ('Rollback HTTP Status Code: ' + $response.StatusCode); if ($response.StatusCode -ne 200) { exit 1 } } catch { Write-Host $_.Exception.Message; exit 1 }"
 
                                 if errorlevel 1 exit /b 1
 
-                                echo ========================================
                                 echo ROLLBACK VERIFIED SUCCESSFULLY
-                                echo PREVIOUS STUDENTAPP IS WORKING
-                                echo ========================================
                             '''
 
                         } catch (rollbackError) {
@@ -265,12 +254,10 @@ pipeline{
                             error("AUTOMATIC ROLLBACK FAILED! Please check IIS manually. Details: ${rollbackError}")
                         }
 
-                        // Keep the Jenkins build marked as FAILURE.
                         error("New deployment failed. Previous version restored successfully. Original error: ${deploymentError}")
                     }
                 }
             }
         }
-
     }
 }
