@@ -40,14 +40,28 @@ pipeline{
             }
         }
 
-        stage('Build'){
-            steps{
-                //bat 'dotnet build demo.sln --configuration Release --no-restore'   //Release means it builds using Release configuration. & --no-restore means it will not download NuGet packages again because Restore already completed.
-                bat '''
-                    "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo.sln /p:Configuration=Release
-                '''
+        
+        stage('Build') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner for .NET'
+
+                    withSonarQubeEnv('SonarQube') {
+
+                        bat """
+                            "${scannerHome}\\SonarScanner.MSBuild.exe" begin /k:"StudentApp"
+
+                            "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo.sln /p:Configuration=Release
+
+                            if errorlevel 1 exit /b 1
+
+                            "${scannerHome}\\SonarScanner.MSBuild.exe" end
+                        """
+                    }
+                }
             }
         }
+
 /*
         stage('Test'){
             steps{
