@@ -78,6 +78,13 @@ pipeline{
             }
         }
 
+        stage('Archive Trivy Report') {
+            steps {
+                archiveArtifacts artifacts: 'trivy-report.json',
+                                fingerprint: true
+            }
+        }
+
 /*
         stage('Test'){
             steps{
