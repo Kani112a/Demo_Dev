@@ -73,7 +73,7 @@ pipeline{
         stage('Trivy Security Scan') {
             steps {
                 bat '''
-                    "C:\\Tools\\Trivy\\trivy.exe" fs --scanners vuln,secret,misconfig --exit-code 0 demo
+                    "C:\\Tools\\Trivy\\trivy.exe" fs --scanners vuln,secret,misconfig --exit-code 0 --format json --output trivy-report.json demo
                 '''
             }
         }
