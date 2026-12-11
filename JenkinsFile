@@ -70,15 +70,18 @@ pipeline{
             }
         }
 
-        stage('Trivy Security Scan') {
+        stage('Trivy Security Scan') {  //Vulnerability,Secret,Secret scanning
             steps {
                 bat '''
+                    echo Generating complete Trivy report...
                     "C:\\Tools\\Trivy\\trivy.exe" fs --scanners vuln,secret,misconfig --exit-code 0 --format json --output trivy-report.json demo
+                    echo Checking for CRITICAL vulnerabilities...
+                    "C:\\Tools\\Trivy\\trivy.exe" fs --scanners vuln,secret,misconfig --severity CRITICAL --exit-code 1 demo
                 '''
             }
         }
 
-        stage('Archive Trivy Report') {
+        stage('Archive Trivy Report') { //Store scan results
             steps {
                 archiveArtifacts artifacts: 'trivy-report.json',
                                 fingerprint: true
