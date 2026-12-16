@@ -2,7 +2,7 @@
 <%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Login.aspx.cs" Inherits="demo.Login" %>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head runat="server">
     <title>Login</title>
 

@@ -9,7 +9,7 @@
 <body>
     <form id="form1" runat="server">
         <div>
-            <asp:Label ID="Label1" runat="server" Text="GST:"></asp:Label>
+            <asp:Label ID="Label1" runat="server" AssociatedControlID="TextBox1" Text="GST:"></asp:Label>
             <asp:TextBox ID="TextBox1" runat="server"></asp:TextBox>
         </div>
     </form>
