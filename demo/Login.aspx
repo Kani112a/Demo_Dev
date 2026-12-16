@@ -150,7 +150,7 @@
             </div>
 
             <div class="form-group">
-                <label>Username</label>
+                <label for="txtUser">Username</label>
                 <asp:TextBox ID="txtUser"
                     runat="server"
                     CssClass="form-control"
@@ -159,7 +159,7 @@
             </div>
 
             <div class="form-group">
-                <label>Password</label>
+                <label for="txtPassword">Password</label>
                 <asp:TextBox ID="txtPassword"
                     runat="server"
                     TextMode="Password"
