@@ -11,3 +11,5 @@ COPY page1.aspx ./
 COPY Profile.aspx ./
 COPY StudentList.aspx ./
 COPY Web.config ./
+
+RUN powershell -Command "Import-Module WebAdministration; Add-WebConfigurationProperty -PSPath 'IIS:\' -Filter system.webServer/defaultDocument/files -Name '.' -Value @{value='Login.aspx'}"
