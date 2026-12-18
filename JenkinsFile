@@ -41,6 +41,7 @@ pipeline{
         }
 
         
+        
         stage('Build') {
             steps {
                 script {
@@ -49,7 +50,7 @@ pipeline{
                     withSonarQubeEnv('SonarQube') {
 
                         bat """
-                            "${scannerHome}\\SonarScanner.MSBuild.exe" begin /k:"StudentApp"
+                            "${scannerHome}\\SonarScanner.MSBuild.exe" begin /k:"StudentApp" /d:sonar.exclusions="**/obj/**,**/bin/**,**/PackageTmp/**,**/published/**"
 
                             "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo.sln /p:Configuration=Release
 
@@ -61,6 +62,7 @@ pipeline{
                 }
             }
         }
+
 
         stage('Quality Gate') {
             steps {
