@@ -301,5 +301,119 @@ pipeline{
                 }
             }
         }
+
+        stage('Prepare and Transfer Docker Context') {
+            steps {
+                bat '''
+                    echo Preparing Docker build context...
+
+                    if exist docker-context rmdir /s /q docker-context
+
+                    mkdir docker-context
+
+                    echo Copying published StudentApp files...
+
+                    robocopy "C:\\Jenkins\\Artifacts\\StudentApp\\Build-%BUILD_NUMBER%" "docker-context" /E /COPY:DAT /R:2 /W:5
+
+                    if errorlevel 8 (
+                        echo ERROR: Failed to copy published files!
+                        exit /b 1
+                    )
+
+                    echo Copying Dockerfile...
+
+                    if not exist Dockerfile (
+                        echo ERROR: Dockerfile not found in repository root!
+                        exit /b 1
+                    )
+
+                    copy /Y Dockerfile docker-context\\Dockerfile
+
+                    if errorlevel 1 exit /b 1
+
+                    echo Verifying Docker build context...
+
+                    if not exist docker-context\\Dockerfile exit /b 1
+                    if not exist docker-context\\bin exit /b 1
+                    if not exist docker-context\\Web.config exit /b 1
+                    if not exist docker-context\\Login.aspx exit /b 1
+                    if not exist docker-context\\DatabaseSchema.sql exit /b 1
+
+                    echo Docker context prepared successfully!
+                '''
+
+                stash name: 'studentapp-docker-context',
+                    includes: 'docker-context/**'
+            }
+        }
+
+        stage('Build and Push Docker Image') {
+
+            agent {
+                label 'windows-docker'
+            }
+
+            steps {
+
+                unstash 'studentapp-docker-context'
+
+                bat '''
+                    echo Checking PC41 Docker Engine...
+
+                    docker --version
+
+                    for /f %%i in ('docker info --format "{{.OSType}}"') do set DOCKER_OS=%%i
+
+                    echo Docker OS: %DOCKER_OS%
+
+                    if /I not "%DOCKER_OS%"=="windows" (
+                        echo ERROR: Windows Docker Engine is required!
+                        exit /b 1
+                    )
+                '''
+
+                script {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: 'dockerhub-creds',
+                            usernameVariable: 'DOCKERHUB_USER',
+                            passwordVariable: 'DOCKERHUB_TOKEN'
+                        )
+                    ]) {
+
+                        bat '''
+                            echo Logging in to Docker Hub...
+
+                            powershell -NoProfile -Command "$env:DOCKERHUB_TOKEN | docker login --username $env:DOCKERHUB_USER --password-stdin"
+
+                            if errorlevel 1 exit /b 1
+
+                            echo Building StudentApp Docker image...
+
+                            docker build -t kanishka01/studentapp:%BUILD_NUMBER% -t kanishka01/studentapp:latest docker-context
+
+                            if errorlevel 1 exit /b 1
+
+                            echo Pushing build-number image...
+
+                            docker push kanishka01/studentapp:%BUILD_NUMBER%
+
+                            if errorlevel 1 exit /b 1
+
+                            echo Pushing latest image...
+
+                            docker push kanishka01/studentapp:latest
+
+                            if errorlevel 1 exit /b 1
+
+                            echo Docker image successfully pushed!
+
+                            docker logout
+                        '''
+                    }
+                }
+            }
+        }
+
     }
 }
