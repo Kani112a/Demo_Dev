@@ -50,7 +50,7 @@ pipeline{
                     withSonarQubeEnv('SonarQube') {
 
                         bat """
-                            "${scannerHome}\\SonarScanner.MSBuild.exe" begin /k:"StudentApp" /d:sonar.exclusions="**/obj/**,**/bin/**,**/PackageTmp/**,**/published/**"
+                            "${scannerHome}\\SonarScanner.MSBuild.exe" begin /k:"StudentApp" /d:sonar.exclusions="**/obj/**,**/bin/**,**/PackageTmp/**,**/published/**,docker-context/**"
 
                             "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\Community\\MSBuild\\Current\\Bin\\MSBuild.exe" demo.sln /p:Configuration=Release
 
